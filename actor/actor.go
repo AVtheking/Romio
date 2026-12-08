@@ -90,7 +90,6 @@ func (a *actor) loop() {
 // insert message to mailbox of the actor
 func (a *actor) call(ctx context.Context, handler string, input []byte) ([]byte, error) {
 	req := request{handler: handler, input: input, reply: make(chan response)}
-	a.touch()
 	select {
 	case a.mailbox <- req:
 	case <-ctx.Done():

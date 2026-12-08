@@ -29,20 +29,21 @@ func (h *Host) Register(id string, behavior Behavior) {
 
 func (h *Host) removeSleepingActor(ctx context.Context) {
 	ticker := time.NewTicker(time.Second)
-	//for next tick
-	select {
-	case <-ctx.Done():
-		return
-	case <-ticker.C:
-		h.mu.Lock()
-		defer h.mu.Unlock()
-		for id, a := range h.liveActors {
-			// if actor is last seen 15 seconds ago, remove it
-			if a.lastActive().Before(time.Now().Add(-15 * time.Second)) {
-				delete(h.liveActors, id)
-				//close actor's state
-				a.state.Close()
-				close(a.mailbox)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			for id, a := range h.liveActors {
+				// if actor is last seen 15 seconds ago, remove it
+				if a.lastActive().Before(time.Now().Add(-15 * time.Second)) {
+					delete(h.liveActors, id)
+					//close actor's state
+					a.state.Close()
+					close(a.mailbox)
+				}
 			}
 		}
 	}
@@ -77,6 +78,7 @@ func (h *Host) getOrSpawnActor(id actorID) (*actor, error) {
 
 	a = newActor(id, behavior)
 	h.liveActors[id] = a
+	a.touch()
 	return a, nil
 
 }
