@@ -30,6 +30,7 @@ type actor struct {
 	behavior Behavior
 	mailbox  chan request
 	lastSeen atomic.Int64 //when actor was last seen
+	counter  atomic.Int64
 }
 
 func newActor(id actorID, behavior Behavior) *actor {
@@ -56,6 +57,18 @@ func newActor(id actorID, behavior Behavior) *actor {
 	a.touch()
 	go a.loop()
 	return a
+}
+
+func (a *actor) incCounter() {
+	a.counter.Add(1)
+}
+
+func (a *actor) decCounter() {
+	a.counter.Add(-1)
+}
+
+func (a *actor) getCounter() int64 {
+	return a.counter.Load()
 }
 
 func (a *actor) touch() {
@@ -93,12 +106,15 @@ func (a *actor) call(ctx context.Context, handler string, input []byte) ([]byte,
 	select {
 	case a.mailbox <- req:
 	case <-ctx.Done():
+		a.decCounter()
 		return nil, ctx.Err()
 	}
 	select {
 	case resp := <-req.reply:
+		a.decCounter()
 		return resp.out, resp.err
 	case <-ctx.Done():
+		a.decCounter()
 		return nil, ctx.Err()
 	}
 }

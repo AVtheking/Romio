@@ -35,8 +35,11 @@ func (h *Host) removeSleepingActor(ctx context.Context) {
 			return
 		case <-ticker.C:
 			h.mu.Lock()
-			defer h.mu.Unlock()
 			for id, a := range h.liveActors {
+				actorInflightRequestsCount := a.getCounter()
+				if actorInflightRequestsCount > 0 {
+					continue
+				}
 				// if actor is last seen 15 seconds ago, remove it
 				if a.lastActive().Before(time.Now().Add(-15 * time.Second)) {
 					delete(h.liveActors, id)
@@ -45,6 +48,7 @@ func (h *Host) removeSleepingActor(ctx context.Context) {
 					close(a.mailbox)
 				}
 			}
+			h.mu.Unlock()
 		}
 	}
 }
@@ -68,6 +72,7 @@ func (h *Host) getOrSpawnActor(id actorID) (*actor, error) {
 
 	a, ok := h.liveActors[id]
 	if ok {
+		a.incCounter()
 		return a, nil
 	}
 
@@ -78,7 +83,7 @@ func (h *Host) getOrSpawnActor(id actorID) (*actor, error) {
 
 	a = newActor(id, behavior)
 	h.liveActors[id] = a
-	a.touch()
+	a.incCounter()
 	return a, nil
 
 }
