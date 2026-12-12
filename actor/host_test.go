@@ -45,18 +45,18 @@ func counterBehavior() Behavior {
 	}
 }
 
-func newTestHost(t *testing.T) *Host {
+func newTestHost(t *testing.T, dataDir string) *Host {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	h := NewHost()
+	h := NewHost(dataDir)
 	h.Register("counter", counterBehavior())
 	h.Start(ctx)
 	return h
 }
 
 func TestConcurrentCallsRunOneAtATime(t *testing.T) {
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	id := ActorID{Type: "counter", Name: "1"}
 	const callers = 1000
 
@@ -89,7 +89,7 @@ func TestConcurrentCallsRunOneAtATime(t *testing.T) {
 }
 
 func TestSeparateActorsKeepSeparateState(t *testing.T) {
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	ctx := context.Background()
 	a := ActorID{Type: "counter", Name: "a"}
 	b := ActorID{Type: "counter", Name: "b"}
@@ -111,7 +111,7 @@ func TestSeparateActorsKeepSeparateState(t *testing.T) {
 }
 
 func TestUnknownActorType(t *testing.T) {
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	_, err := h.Call(context.Background(), ActorID{Type: "nope", Name: "1"}, "get", nil)
 	if err == nil {
 		t.Fatal("expected an error for an unregistered actor type")
@@ -119,7 +119,7 @@ func TestUnknownActorType(t *testing.T) {
 }
 
 func TestUnknownHandler(t *testing.T) {
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	_, err := h.Call(context.Background(), ActorID{Type: "counter", Name: "1"}, "nope", nil)
 	if err == nil {
 		t.Fatal("expected an error for an unknown handler")
@@ -128,7 +128,7 @@ func TestUnknownHandler(t *testing.T) {
 
 // A caller that gives up must not leave the actor stuck.
 func TestCallerTimeoutDoesNotStickActor(t *testing.T) {
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	id := ActorID{Type: "counter", Name: "1"}
 
 	short, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
@@ -149,7 +149,7 @@ func TestIdleActorSleepsAndWakes(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits for the idle timeout")
 	}
-	h := newTestHost(t)
+	h := newTestHost(t, t.TempDir())
 	id := ActorID{Type: "counter", Name: "1"}
 	ctx := context.Background()
 
@@ -171,7 +171,42 @@ func TestIdleActorSleepsAndWakes(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 	}
 
-	if _, err := h.Call(ctx, id, "get", nil); err != nil {
+	out, err := h.Call(ctx, id, "get", nil)
+	if err != nil {
 		t.Fatalf("call after sleep failed: %v", err)
+	}
+	if string(out) != "1" {
+		t.Fatalf("count after waking = %s, want 1", out)
+	}
+}
+
+func TestStateSurvivesNewHost(t *testing.T) {
+	dir := t.TempDir()
+	id := ActorID{Type: "counter", Name: "1"}
+	ctx := context.Background()
+
+	first := newTestHost(t, dir)
+	for range 3 {
+		if _, err := first.Call(ctx, id, "increment", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	second := newTestHost(t, dir)
+	out, err := second.Call(ctx, id, "get", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) != "3" {
+		t.Fatalf("count in new host = %s, want 3", out)
+	}
+}
+
+func TestRejectsActorNamesThatEscapeDataDir(t *testing.T) {
+	h := newTestHost(t, t.TempDir())
+	for _, name := range []string{"", ".", "..", "../x", "a/b"} {
+		if _, err := h.Call(context.Background(), ActorID{Type: "counter", Name: name}, "get", nil); err == nil {
+			t.Errorf("name %q: expected an error", name)
+		}
 	}
 }

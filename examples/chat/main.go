@@ -71,7 +71,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	host := actor.NewHost()
+	host := actor.NewHost("data")
 	host.Register("room", roomBehavior())
 	host.Start(ctx)
 

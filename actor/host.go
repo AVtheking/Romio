@@ -14,12 +14,15 @@ type Host struct {
 	// liveActors hold live instances of the actors that are currently running
 	liveActors map[ActorID]*actor
 	started    bool
+	// dataDir holds one SQLite file per actor: <dataDir>/<type>/<name>.db
+	dataDir string
 }
 
-func NewHost() *Host {
+func NewHost(dataDir string) *Host {
 	return &Host{
 		registry:   make(map[string]Behavior),
 		liveActors: make(map[ActorID]*actor),
+		dataDir:    dataDir,
 	}
 }
 
@@ -81,7 +84,10 @@ func (h *Host) getOrSpawnActor(id ActorID) (*actor, error) {
 		return nil, fmt.Errorf("behavior not found: %s", id.Type)
 	}
 
-	a = newActor(id, behavior)
+	a, err := newActor(id, behavior, h.dataDir)
+	if err != nil {
+		return nil, err
+	}
 	h.liveActors[id] = a
 	a.incCounter()
 	return a, nil

@@ -39,7 +39,7 @@ Because one goroutine owns each actor's state, handlers need no locks. A per-act
 ## Example
 
 ```go
-host := actor.NewHost()
+host := actor.NewHost("data") // one SQLite file per actor: data/<type>/<name>.db
 host.Register("room", actor.Behavior{
 	Setup:  createMessagesTable,
 	OnWake: func(*sql.DB) error { return nil },
@@ -85,18 +85,17 @@ Working:
 - One message at a time per actor, verified with 1,000 concurrent callers under `-race`
 - Idle sleep, and waking on the next call
 - Callers that time out don't block the actor
+- One SQLite file per actor, so state survives sleep and restarts
 
 Known gaps:
 
-- State is in-memory SQLite, so it's lost when an actor sleeps
 - `OnSleep` is never called
 
 ## Roadmap
 
-1. One SQLite file per actor, so state survives sleep and restarts
-2. HTTP API in front of the host
-3. Go engine plus a TypeScript runner SDK: actors written in TypeScript, routed by the Go engine
-4. Multiple runners: placement, leases and failover
+1. HTTP API in front of the host
+2. Go engine plus a TypeScript runner SDK: actors written in TypeScript, routed by the Go engine
+3. Multiple runners: placement, leases and failover
 
 ## Further reading
 
