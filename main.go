@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/AVtheking/romino/actor"
+	"github.com/AVtheking/Romio/actor"
 	_ "github.com/mattn/go-sqlite3"
 )
 

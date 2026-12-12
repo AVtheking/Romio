@@ -1,4 +1,4 @@
-module github.com/AVtheking/romino
+module github.com/AVtheking/Romio
 
 go 1.25.3
 
