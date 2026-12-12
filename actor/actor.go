@@ -19,13 +19,13 @@ type response struct {
 	err error
 }
 
-type actorID struct {
+type ActorID struct {
 	Type string
 	Name string
 }
 
 type actor struct {
-	id       actorID
+	id       ActorID
 	state    *sql.DB
 	behavior Behavior
 	mailbox  chan request
@@ -33,7 +33,7 @@ type actor struct {
 	counter  atomic.Int64
 }
 
-func newActor(id actorID, behavior Behavior) *actor {
+func newActor(id ActorID, behavior Behavior) *actor {
 	state, err := sql.Open("sqlite3", ":memory:")
 	if err != nil {
 		panic(err)

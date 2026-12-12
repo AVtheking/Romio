@@ -57,7 +57,7 @@ func newTestHost(t *testing.T) *Host {
 
 func TestConcurrentCallsRunOneAtATime(t *testing.T) {
 	h := newTestHost(t)
-	id := actorID{Type: "counter", Name: "1"}
+	id := ActorID{Type: "counter", Name: "1"}
 	const callers = 1000
 
 	var wg sync.WaitGroup
@@ -91,8 +91,8 @@ func TestConcurrentCallsRunOneAtATime(t *testing.T) {
 func TestSeparateActorsKeepSeparateState(t *testing.T) {
 	h := newTestHost(t)
 	ctx := context.Background()
-	a := actorID{Type: "counter", Name: "a"}
-	b := actorID{Type: "counter", Name: "b"}
+	a := ActorID{Type: "counter", Name: "a"}
+	b := ActorID{Type: "counter", Name: "b"}
 
 	for range 3 {
 		if _, err := h.Call(ctx, a, "increment", nil); err != nil {
@@ -112,7 +112,7 @@ func TestSeparateActorsKeepSeparateState(t *testing.T) {
 
 func TestUnknownActorType(t *testing.T) {
 	h := newTestHost(t)
-	_, err := h.Call(context.Background(), actorID{Type: "nope", Name: "1"}, "get", nil)
+	_, err := h.Call(context.Background(), ActorID{Type: "nope", Name: "1"}, "get", nil)
 	if err == nil {
 		t.Fatal("expected an error for an unregistered actor type")
 	}
@@ -120,7 +120,7 @@ func TestUnknownActorType(t *testing.T) {
 
 func TestUnknownHandler(t *testing.T) {
 	h := newTestHost(t)
-	_, err := h.Call(context.Background(), actorID{Type: "counter", Name: "1"}, "nope", nil)
+	_, err := h.Call(context.Background(), ActorID{Type: "counter", Name: "1"}, "nope", nil)
 	if err == nil {
 		t.Fatal("expected an error for an unknown handler")
 	}
@@ -129,7 +129,7 @@ func TestUnknownHandler(t *testing.T) {
 // A caller that gives up must not leave the actor stuck.
 func TestCallerTimeoutDoesNotStickActor(t *testing.T) {
 	h := newTestHost(t)
-	id := actorID{Type: "counter", Name: "1"}
+	id := ActorID{Type: "counter", Name: "1"}
 
 	short, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
@@ -150,7 +150,7 @@ func TestIdleActorSleepsAndWakes(t *testing.T) {
 		t.Skip("waits for the idle timeout")
 	}
 	h := newTestHost(t)
-	id := actorID{Type: "counter", Name: "1"}
+	id := ActorID{Type: "counter", Name: "1"}
 	ctx := context.Background()
 
 	if _, err := h.Call(ctx, id, "increment", nil); err != nil {

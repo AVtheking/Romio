@@ -12,14 +12,14 @@ type Host struct {
 	// regsitory table to hold, actory type to behavior of actor mapping
 	registry map[string]Behavior
 	// liveActors hold live instances of the actors that are currently running
-	liveActors map[actorID]*actor
+	liveActors map[ActorID]*actor
 	started    bool
 }
 
 func NewHost() *Host {
 	return &Host{
 		registry:   make(map[string]Behavior),
-		liveActors: make(map[actorID]*actor),
+		liveActors: make(map[ActorID]*actor),
 	}
 }
 
@@ -66,7 +66,7 @@ func (h *Host) Start(ctx context.Context) {
 
 // First check if the actor is already running and in memory, if not create the
 // instance of the actor using the behaviour registory and add it to the liveActors map
-func (h *Host) getOrSpawnActor(id actorID) (*actor, error) {
+func (h *Host) getOrSpawnActor(id ActorID) (*actor, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -88,7 +88,7 @@ func (h *Host) getOrSpawnActor(id actorID) (*actor, error) {
 
 }
 
-func (h *Host) Call(ctx context.Context, id actorID, handler string, input []byte) ([]byte, error) {
+func (h *Host) Call(ctx context.Context, id ActorID, handler string, input []byte) ([]byte, error) {
 	a, err := h.getOrSpawnActor(id)
 	if err != nil {
 		return nil, err
