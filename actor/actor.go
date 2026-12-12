@@ -9,6 +9,7 @@ import (
 )
 
 type request struct {
+	ctx     context.Context
 	handler string
 	input   []byte
 	reply   chan response
@@ -91,6 +92,12 @@ func (a *actor) loop() {
 			continue
 		}
 		out, err := h(a.state, req.input)
+		if err := req.ctx.Err(); err != nil {
+			req.reply <- response{
+				err: err,
+			}
+			continue
+		}
 		req.reply <- response{
 			out: out,
 			err: err,
@@ -100,7 +107,7 @@ func (a *actor) loop() {
 }
 
 func (a *actor) call(ctx context.Context, handler string, input []byte) ([]byte, error) {
-	req := request{handler: handler, input: input, reply: make(chan response)}
+	req := request{ctx: ctx, handler: handler, input: input, reply: make(chan response, 1)}
 	select {
 	case a.mailbox <- req:
 	case <-ctx.Done():
