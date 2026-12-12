@@ -91,13 +91,13 @@ func (a *actor) loop() {
 			}
 			continue
 		}
-		out, err := h(a.state, req.input)
 		if err := req.ctx.Err(); err != nil {
 			req.reply <- response{
 				err: err,
 			}
 			continue
 		}
+		out, err := h(a.state, req.input)
 		req.reply <- response{
 			out: out,
 			err: err,

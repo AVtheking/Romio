@@ -55,10 +55,10 @@ host.Call(ctx, general, "sendMessage", []byte("hello"))
 history, _ := host.Call(ctx, general, "getHistory", nil)
 ```
 
-The full chat-room example is in [main.go](main.go). Five goroutines send to the same room at once, and the room stores them one at a time:
+The full chat-room example is in [examples/chat/main.go](examples/chat/main.go). Five goroutines send to the same room at once, and the room stores them one at a time:
 
 ```
-$ go run .
+$ go run ./examples/chat
 room/general: stored message 2
 room/general: stored message 1
 room/general: stored message 3
@@ -73,7 +73,7 @@ room/random history:  ["a different room, its own state"]
 Needs Go 1.25+ and a C compiler (the SQLite driver uses cgo).
 
 ```bash
-go run .
+go run ./examples/chat
 go test -race ./actor
 ```
 
@@ -84,11 +84,11 @@ Working:
 - Get-or-spawn actors from a behavior registry
 - One message at a time per actor, verified with 1,000 concurrent callers under `-race`
 - Idle sleep, and waking on the next call
+- Callers that time out don't block the actor
 
 Known gaps:
 
 - State is in-memory SQLite, so it's lost when an actor sleeps
-- A caller that times out can leave its actor stuck (`TestCallerTimeoutDoesNotStickActor` fails)
 - `OnSleep` is never called
 
 ## Roadmap
